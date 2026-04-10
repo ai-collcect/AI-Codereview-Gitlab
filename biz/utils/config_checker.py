@@ -57,6 +57,27 @@ def check_llm_provider():
     else:
         logger.info(f"LLM 供应商 {llm_provider} 的配置项已设置。")
 
+
+def check_wecom_score_threshold():
+    """检查企业微信 Review 分数阈值配置。"""
+    threshold_text = os.getenv("WECOM_SCORE_THRESHOLD", "").strip()
+    if not threshold_text:
+        logger.info("WECOM_SCORE_THRESHOLD 未设置，企业微信推送将保持当前默认行为。")
+        return
+
+    try:
+        threshold = int(threshold_text)
+    except ValueError:
+        logger.error("WECOM_SCORE_THRESHOLD 配置错误，必须是非负整数。")
+        return
+
+    if threshold < 0:
+        logger.error("WECOM_SCORE_THRESHOLD 配置错误，必须是非负整数。")
+        return
+
+    logger.info(f"WECOM_SCORE_THRESHOLD 已启用：仅当 Review 分数低于 {threshold} 时推送企业微信消息。")
+
+
 def check_llm_connectivity():
     client = Factory().getClient()
     logger.info(f"正在检查 LLM 供应商的连接...")
@@ -70,5 +91,6 @@ def check_config():
     logger.info("开始检查配置项...")
     check_env_vars()
     check_llm_provider()
+    check_wecom_score_threshold()
     check_llm_connectivity()
     logger.info("配置项检查完成。")

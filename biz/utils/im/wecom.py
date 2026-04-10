@@ -1,7 +1,9 @@
 import json
-import requests
 import os
 import re
+
+import requests
+
 from biz.utils.log import logger
 
 
@@ -13,6 +15,39 @@ class WeComNotifier:
         """
         self.default_webhook_url = webhook_url or os.environ.get('WECOM_WEBHOOK_URL', '')
         self.enabled = os.environ.get('WECOM_ENABLED', '0') == '1'
+
+    @staticmethod
+    def _get_score_threshold():
+        """读取企业微信 Review 推送阈值，未配置时返回 None。"""
+        threshold_text = os.environ.get('WECOM_SCORE_THRESHOLD')
+        if threshold_text is None:
+            return None
+
+        threshold_text = threshold_text.strip()
+        if not threshold_text:
+            return None
+
+        try:
+            threshold = int(threshold_text)
+        except ValueError as exc:
+            raise ValueError("环境变量 WECOM_SCORE_THRESHOLD 必须是非负整数。") from exc
+
+        if threshold < 0:
+            raise ValueError("环境变量 WECOM_SCORE_THRESHOLD 必须是非负整数。")
+
+        return threshold
+
+    def _should_send_by_score(self, score=None):
+        """仅在配置阈值且提供 Review 分数时，按分数决定是否发送企业微信消息。"""
+        threshold = self._get_score_threshold()
+        if threshold is None or score is None:
+            return True
+
+        if score < threshold:
+            return True
+
+        logger.info(f"Review 分数 {score} 未低于企微阈值 {threshold}，跳过企业微信推送。")
+        return False
 
     def _get_webhook_url(self, project_name=None, url_slug=None):
         """
@@ -67,7 +102,7 @@ class WeComNotifier:
         return formatted_content
 
     def send_message(self, content, msg_type='text', title=None, is_at_all=False, project_name=None,
-                     url_slug=None):
+                     url_slug=None, score=None):
         """
         发送企业微信消息
         :param content: 消息内容
@@ -76,12 +111,16 @@ class WeComNotifier:
         :param is_at_all: 是否 @所有人
         :param project_name: 关联项目名称
         :param url_slug: GitLab URL Slug
+        :param score: Review 评分，配置 WECOM_SCORE_THRESHOLD 时用于决定是否发送
         """
         if not self.enabled:
             logger.info("企业微信推送未启用")
             return
 
         try:
+            if not self._should_send_by_score(score):
+                return
+
             post_url = self._get_webhook_url(project_name=project_name, url_slug=url_slug)
             # 企业微信消息内容最大长度限制
             # text类型最大2048字节

@@ -165,6 +165,17 @@ streamlit run ui.py --server.port=5002 --server.address=0.0.0.0
 
 企业微信和飞书推送配置类似，具体参见 [常见问题](doc/faq.md)
 
+如果你使用的是企业微信机器人，并且只想在低分 Review 时推送，可以额外配置分数阈值：
+
+```
+# 企业微信配置
+WECOM_ENABLED=1
+WECOM_WEBHOOK_URL=https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx
+WECOM_SCORE_THRESHOLD=80
+```
+
+配置后，仅当 AI Review 分数严格小于 `WECOM_SCORE_THRESHOLD` 时才会推送企业微信消息；留空则保持当前行为，仍然推送所有 Review 结果。该阈值仅作用于带 Review 分数的代码审查通知，不影响钉钉、飞书和其他类型通知。
+
 ## 常见问题
 
 **1.如何对整个代码库进行Review?**
