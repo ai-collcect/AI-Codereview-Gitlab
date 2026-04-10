@@ -40,6 +40,7 @@ class WeComNotifier:
     def _should_send_by_score(self, score=None):
         """仅在配置阈值且提供 Review 分数时，按分数决定是否发送企业微信消息。"""
         threshold = self._get_score_threshold()
+        logger.info(f"评分阈值：{threshold}，当前评分：{score}，对比结果：{score < threshold}")
         if threshold is None or score is None:
             return True
 
@@ -116,7 +117,7 @@ class WeComNotifier:
         if not self.enabled:
             logger.info("企业微信推送未启用")
             return
-
+        logger.info(f"评分：{score}")
         try:
             if not self._should_send_by_score(score):
                 return
